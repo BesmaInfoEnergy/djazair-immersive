@@ -1,0 +1,6 @@
+{
+  "name": "Djazair Immersive",
+  "description": "Plateforme touristique immersive combinant IA et Réalité Augmentée pour découvrir l'Algérie, son histoire, ses monuments et sa culture en plusieurs langues.",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
