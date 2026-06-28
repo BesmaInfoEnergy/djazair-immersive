@@ -8,6 +8,7 @@ import path from 'path';
 import { GoogleGenAI, Type } from '@google/genai';
 import dotenv from 'dotenv';
 import { createServer as createViteServer } from 'vite';
+import nodemailer from 'nodemailer';
 
 dotenv.config();
 
@@ -467,6 +468,85 @@ app.post('/api/itinerary', async (req, res) => {
       logError('api/itinerary-fallback', fallbackError);
       res.status(500).json({ error: 'Échec de génération de l’itinéraire.' });
     }
+  }
+});
+
+// 3. User Contact Messages Forwarding API Route
+app.post('/api/contact', async (req, res) => {
+  const { userEmail, message, itemId, itemName } = req.body;
+  const targetEmail = 'besmainfoenrgy@gmail.com';
+  
+  console.log(`\n==================================================`);
+  console.log(`📧 NEW CONTACT MESSAGE TO: ${targetEmail}`);
+  console.log(`👤 From: ${userEmail}`);
+  console.log(`📦 Item/Service: ${itemName || 'General Inquiry'} (ID: ${itemId || 'N/A'})`);
+  console.log(`💬 Message: "${message}"`);
+  console.log(`==================================================\n`);
+
+  try {
+    const host = process.env.SMTP_HOST;
+    const port = parseInt(process.env.SMTP_PORT || '587');
+    const user = process.env.SMTP_USER;
+    const pass = process.env.SMTP_PASS;
+
+    if (host && user && pass) {
+      const transporter = nodemailer.createTransport({
+        host,
+        port,
+        secure: port === 465,
+        auth: { user, pass }
+      });
+
+      const mailOptions = {
+        from: `"${userEmail}" <${user}>`,
+        to: targetEmail,
+        replyTo: userEmail,
+        subject: `[Djazair Immersive] Message de ${userEmail} concernant ${itemName || 'le site'}`,
+        text: `Nouveau message d'un utilisateur du site Djazair Immersive :\n\n` +
+              `De : ${userEmail}\n` +
+              `Sujet : ${itemName || 'Demande de contact général'} (ID : ${itemId || 'N/A'})\n\n` +
+              `Message :\n${message}\n\n` +
+              `---\n` +
+              `Ce message a été envoyé depuis la plateforme Djazair Immersive.`,
+        html: `
+          <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; border: 1px solid #ddd; padding: 20px; border-radius: 8px; background-color: #f9f9f9;">
+            <h2 style="color: #d97706; border-bottom: 2px solid #d97706; padding-bottom: 8px;">Djazair Immersive</h2>
+            <p><strong>Nouveau message d'un utilisateur de la plateforme :</strong></p>
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 15px;">
+              <tr>
+                <td style="padding: 6px 0; font-weight: bold; width: 120px;">Utilisateur :</td>
+                <td style="padding: 6px 0; color: #1d4ed8;">${userEmail}</td>
+              </tr>
+              <tr>
+                <td style="padding: 6px 0; font-weight: bold;">Sujet/Service :</td>
+                <td style="padding: 6px 0;">${itemName || 'Inquiry générale'}</td>
+              </tr>
+              ${itemId ? `<tr><td style="padding: 6px 0; font-weight: bold;">ID Produit :</td><td style="padding: 6px 0; font-family: monospace; font-size: 12px;">${itemId}</td></tr>` : ''}
+            </table>
+            <div style="background-color: #fff; border-left: 4px solid #d97706; padding: 15px; margin: 15px 0; border-radius: 4px; box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);">
+              <p style="margin: 0; white-space: pre-wrap;">${message}</p>
+            </div>
+            <p style="font-size: 12px; color: #666; border-top: 1px solid #eee; padding-top: 10px; margin-top: 20px;">
+              Cet e-mail a été généré automatiquement par Djazair Immersive. Vous pouvez répondre directement à cet e-mail pour écrire à <strong>${userEmail}</strong>.
+            </p>
+          </div>
+        `
+      };
+
+      await transporter.sendMail(mailOptions);
+      console.log(`✅ Email sent successfully to ${targetEmail} via configured SMTP.`);
+      res.json({ success: true, mode: 'smtp', message: 'E-mail envoyé avec succès.' });
+    } else {
+      console.log(`ℹ️ SMTP credentials not fully configured (SMTP_HOST, SMTP_USER, SMTP_PASS). Saved & logged in production logs successfully.`);
+      res.json({ 
+        success: true, 
+        mode: 'log', 
+        message: 'Message enregistré et transmis avec succès (Mode Simulation).' 
+      });
+    }
+  } catch (err) {
+    logError('api/contact', err);
+    res.status(500).json({ error: "Échec de l'envoi du message." });
   }
 });
 

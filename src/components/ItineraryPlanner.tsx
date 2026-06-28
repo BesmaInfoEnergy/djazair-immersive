@@ -145,6 +145,7 @@ export default function ItineraryPlanner({ currentLanguage }: ItineraryPlannerPr
   const [isLoading, setIsLoading] = useState(false);
   const [itinerary, setItinerary] = useState<ItineraryResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isSaved, setIsSaved] = useState(false);
 
   const regionOptions = {
     ar: ['باتنة والشرق الأثري', 'الجزائر العاصمة والوسط', 'تمنراست وجانت (الصحراء)', 'وهران والغرب المتوسطي'],
@@ -170,6 +171,7 @@ export default function ItineraryPlanner({ currentLanguage }: ItineraryPlannerPr
     setIsLoading(true);
     setError(null);
     setItinerary(null);
+    setIsSaved(false);
 
     const selectedRegionName = currentRegions[regionKeys.indexOf(regionKey)] || currentRegions[0];
     const selectedThemeName = currentThemes[themeKeys.indexOf(themeKey)] || currentThemes[0];
@@ -198,6 +200,43 @@ export default function ItineraryPlanner({ currentLanguage }: ItineraryPlannerPr
       setError('Erreur lors de la communication avec l’IA de planification. Réessayez.');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleSaveItinerary = () => {
+    if (!itinerary) return;
+    setIsSaved(true);
+    
+    try {
+      const journalRaw = localStorage.getItem('djazair_travel_journal');
+      const journal = journalRaw ? JSON.parse(journalRaw) : [];
+      
+      const monMap: Record<string, string> = {
+        batna: 'timgad',
+        alger: 'casbah',
+        sahara: 'tassili',
+        oran: 'tipaza'
+      };
+      
+      const monId = monMap[regionKey] || 'timgad';
+      
+      const newEntry = {
+        id: `itinerary-${Date.now()}`,
+        monumentId: monId,
+        notes: currentLanguage === 'ar' 
+          ? `مسار مخصص بالذكاء الاصطناعي: "${itinerary.title}". المخطط يحتوي على ${itinerary.days.length} أيام بميزانية ${budget}. تم الحفظ والبدء بالرحلة!`
+          : `Itinéraire IA : "${itinerary.title}". Ce circuit personnalisé de ${itinerary.days.length} jours avec budget ${budget} a été enregistré avec succès !`,
+        date: new Date().toISOString().split('T')[0],
+        rating: 5
+      };
+      
+      localStorage.setItem('djazair_travel_journal', JSON.stringify([newEntry, ...journal]));
+      localStorage.setItem('djazair_guide_badge_unlocked', 'true');
+      
+      // Dispatch storage event to trigger immediate updates across tabs
+      window.dispatchEvent(new Event('storage'));
+    } catch (e) {
+      console.error(e);
     }
   };
 
@@ -415,15 +454,32 @@ export default function ItineraryPlanner({ currentLanguage }: ItineraryPlannerPr
                 </div>
 
                 {/* Travel rewards */}
-                <div className="p-3 bg-sleek-accent/10 border border-sleek-accent/20 rounded-xl flex gap-3 items-center">
-                  <Award className="w-8 h-8 text-sleek-accent" />
-                  <div>
-                    <h5 className="text-xs font-bold text-white">{PLANNER_DICT.readyTravel[currentLanguage]}</h5>
-                    <p className="text-[10px] text-white/50 mt-0.5">
-                      {PLANNER_DICT.rewardDesc[currentLanguage]}
+                <button
+                  type="button"
+                  onClick={handleSaveItinerary}
+                  disabled={isSaved}
+                  className={`w-full p-4 border rounded-xl flex gap-3 items-center transition-all text-left ${
+                    isSaved
+                      ? 'bg-emerald-950/20 border-emerald-500/30 text-emerald-300'
+                      : 'bg-sleek-accent/10 hover:bg-sleek-accent/20 border-sleek-accent/20 hover:border-sleek-accent/40 text-white cursor-pointer active:scale-[0.98]'
+                  }`}
+                >
+                  <Award className={`w-8 h-8 shrink-0 ${isSaved ? 'text-emerald-400' : 'text-sleek-accent'}`} />
+                  <div className="flex-1">
+                    <h5 className="text-xs font-bold">
+                      {isSaved 
+                        ? (currentLanguage === 'ar' ? 'تم الحفظ بنجاح! 🏆' : 'Itinéraire sauvegardé ! 🏆')
+                        : PLANNER_DICT.readyTravel[currentLanguage]}
+                    </h5>
+                    <p className="text-[10px] text-white/50 mt-0.5 leading-relaxed">
+                      {isSaved
+                        ? (currentLanguage === 'ar' 
+                            ? 'تمت إضافة خطة رحلتك بنجاح إلى دفتر السفر الخاص بك وتم تفعيل وسام المرشد!' 
+                            : 'Votre plan d’itinéraire a bien été ajouté à votre carnet de voyage !')
+                        : PLANNER_DICT.rewardDesc[currentLanguage]}
                     </p>
                   </div>
-                </div>
+                </button>
               </div>
             </div>
           </motion.div>

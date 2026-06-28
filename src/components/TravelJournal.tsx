@@ -134,6 +134,17 @@ export default function TravelJournal({ currentLanguage }: TravelJournalProps) {
     localStorage.setItem('djazair_travel_journal', JSON.stringify(entries));
   }, [entries]);
 
+  useEffect(() => {
+    const handleStorageChange = () => {
+      const local = localStorage.getItem('djazair_travel_journal');
+      if (local) {
+        setEntries(JSON.parse(local));
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
+
   const handleAddEntry = (e: React.FormEvent) => {
     e.preventDefault();
     if (!notesText.trim()) return;
