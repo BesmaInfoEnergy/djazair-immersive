@@ -135,9 +135,12 @@ const PLANNER_DICT = {
 };
 
 export default function ItineraryPlanner({ currentLanguage }: ItineraryPlannerProps) {
-  const [region, setRegion] = useState('Oran');
+  const regionKeys = ['batna', 'alger', 'sahara', 'oran'];
+  const themeKeys = ['history', 'nature', 'gastronomy', 'crafts'];
+
+  const [regionKey, setRegionKey] = useState('batna');
   const [duration, setDuration] = useState('3');
-  const [theme, setTheme] = useState('Histoire & Archéologie');
+  const [themeKey, setThemeKey] = useState('history');
   const [budget, setBudget] = useState('Standard');
   const [isLoading, setIsLoading] = useState(false);
   const [itinerary, setItinerary] = useState<ItineraryResult | null>(null);
@@ -168,14 +171,17 @@ export default function ItineraryPlanner({ currentLanguage }: ItineraryPlannerPr
     setError(null);
     setItinerary(null);
 
+    const selectedRegionName = currentRegions[regionKeys.indexOf(regionKey)] || currentRegions[0];
+    const selectedThemeName = currentThemes[themeKeys.indexOf(themeKey)] || currentThemes[0];
+
     try {
       const response = await fetch('/api/itinerary', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          region,
+          region: selectedRegionName,
           duration,
-          theme,
+          theme: selectedThemeName,
           budget,
           language: currentLanguage,
         }),
@@ -205,13 +211,13 @@ export default function ItineraryPlanner({ currentLanguage }: ItineraryPlannerPr
               {PLANNER_DICT.destination[currentLanguage]}
             </label>
             <select
-              value={region}
-              onChange={(e) => setRegion(e.target.value)}
+              value={regionKey}
+              onChange={(e) => setRegionKey(e.target.value)}
               className="w-full p-3 bg-black/40 rounded-xl border border-white/10 text-white text-xs focus:outline-none focus:border-sleek-accent transition-colors"
             >
-              {currentRegions.map((opt) => (
-                <option key={opt} value={opt} className="bg-sleek-card text-white">
-                  {opt}
+              {regionKeys.map((key, idx) => (
+                <option key={key} value={key} className="bg-sleek-card text-white">
+                  {currentRegions[idx]}
                 </option>
               ))}
             </select>
@@ -238,13 +244,13 @@ export default function ItineraryPlanner({ currentLanguage }: ItineraryPlannerPr
               {PLANNER_DICT.theme[currentLanguage]}
             </label>
             <select
-              value={theme}
-              onChange={(e) => setTheme(e.target.value)}
+              value={themeKey}
+              onChange={(e) => setThemeKey(e.target.value)}
               className="w-full p-3 bg-black/40 rounded-xl border border-white/10 text-white text-xs focus:outline-none focus:border-sleek-accent transition-colors"
             >
-              {currentThemes.map((opt) => (
-                <option key={opt} value={opt} className="bg-sleek-card text-white">
-                  {opt}
+              {themeKeys.map((key, idx) => (
+                <option key={key} value={key} className="bg-sleek-card text-white">
+                  {currentThemes[idx]}
                 </option>
               ))}
             </select>
